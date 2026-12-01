@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<script src="assets/js/gsap.min.js"></script>
+<script>
+  // ?tall=1 gives the 1080x1920 vertical cut of the same film.
+  window.TALL = /tall=1/.test(location.search);
+  document.documentElement.className = window.TALL ? 'tall' : 'wide';
+</script>
+<style>
+@font-face { font-family:'Fraunces'; src:url('assets/fonts/fraunces.woff2') format('woff2'); font-weight:300 700; }
+@font-face { font-family:'Fraunces'; src:url('assets/fonts/fraunces-italic.woff2') format('woff2'); font-weight:300 700; font-style:italic; }
+@font-face { font-family:'Satoshi'; src:url('assets/fonts/satoshi-400-normal.woff2') format('woff2'); font-weight:400; }
+@font-face { font-family:'Satoshi'; src:url('assets/fonts/satoshi-500-normal.woff2') format('woff2'); font-weight:500; }
+@font-face { font-family:'Satoshi'; src:url('assets/fonts/satoshi-700-normal.woff2') format('woff2'); font-weight:700; }
+:root { --W:1920px; --H:1080px; --ink:#0e0d0c; --card:#181715; --card2:#201f1c; --line:#2c2a26; --fg:#f3eee5; --muted:#9a9488;
+  --cream:#f6f2ec; --cline:#e4ddd2; --cmuted:#8a8378;
+  --blue:#2f62ff; --r1:#e5483f; --r2:#b8615a; --r3:#f2b826; --r4:#7a9bf8; --r5:#2f62ff;
+  --grad:linear-gradient(125deg,#1d44e8 0%,#2f62ff 45%,#6f8cff 100%); }
+html.tall { --W:1080px; --H:1920px; }
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { width:var(--W); height:var(--H); overflow:hidden; background:#000; }
+body { font-family:'Satoshi', sans-serif; -webkit-font-smoothing:antialiased; color:var(--fg); }
+#root { position:relative; width:var(--W); height:var(--H); overflow:hidden; background:#000; }
+.scene { position:absolute; inset:0; overflow:hidden; }
+.cam { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
+.black { background:#000; } .white { background:var(--cream); color:var(--ink); } .grad { background:var(--grad); color:#fff; }
+.small { font-size:46px; font-weight:500; letter-spacing:-0.01em; white-space:nowrap; }
+.serif { font-family:'Fraunces', serif; font-weight:500; letter-spacing:-0.02em; }
+.abs { position:absolute; }
+.center { position:absolute; left:50%; top:50%; }
+.caret { display:inline-block; width:4px; height:0.95em; background:var(--blue); vertical-align:-0.12em; margin-left:4px; }
+.label { font-size:24px; letter-spacing:0.18em; text-transform:uppercase; color:var(--cmuted); font-weight:500; }
+.black .label, .dark .label { color:var(--muted); }
+
+/* intro */
+.ring { position:absolute; border:2px solid #3a3a3a; border-radius:50%; }
+.blob { position:absolute; border-radius:50%; filter:blur(30px); }
+#bigNum { font-family:'Fraunces',serif; font-weight:600; font-size:560px; line-height:1; letter-spacing:-0.04em;
+  background:linear-gradient(180deg,#8fa6ff 0%,#2f62ff 70%,#1d44e8 100%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+html.tall #bigNum { font-size:440px; }
+#bigSub { position:absolute; left:0; right:0; text-align:center; top:calc(50% + 250px); font-size:46px; font-weight:500; color:#fff; }
+html.tall #bigSub { top:calc(50% + 210px); }
+
+/* wave words */
+#wave { display:flex; gap:18px; font-size:58px; font-weight:500; flex-wrap:wrap; justify-content:center; max-width:calc(var(--W) - 160px); }
+#wave span { display:inline-block; }
+
+/* personas */
+.pcard { display:flex; align-items:center; gap:34px; background:#fff; border:1px solid var(--cline); border-radius:28px; padding:30px 44px; width:900px; box-shadow:0 10px 40px rgba(0,0,0,0.05); }
+.pcard .sq { width:30px; height:30px; border-radius:8px; flex:none; }
+.pcard .age { font-family:'Fraunces',serif; font-size:92px; font-weight:500; width:130px; line-height:1; }
+.pcard .job { font-size:52px; font-weight:500; }
+.pcard .inc { font-size:32px; color:var(--cmuted); margin-top:6px; }
+#pBig { display:flex; flex-direction:column; gap:40px; position:relative; }
+#pNow { position:absolute; left:-60px; right:-60px; top:50%; height:2px; background:var(--blue); }
+#pNow b { position:absolute; right:100%; margin-right:24px; white-space:nowrap; top:-16px; font-size:26px; color:var(--blue); font-weight:500; letter-spacing:0.12em; }
+#pGrid { position:absolute; width:1300px; }
+html.tall #pGrid { width:760px; }
+#pGrid .head { display:flex; justify-content:space-between; margin-bottom:22px; }
+#pGrid .rows { display:grid; grid-template-columns:1fr 1fr; gap:14px 18px; }
+html.tall #pGrid .rows { grid-template-columns:1fr; gap:12px; }
+.prow { display:flex; align-items:center; gap:18px; background:#fff; border:1px solid var(--cline); border-radius:16px; padding:16px 22px; font-size:26px; }
+.prow .sq { width:16px; height:16px; border-radius:5px; }
+.prow b { font-family:'Fraunces',serif; font-weight:500; font-size:34px; width:50px; }
+.prow i { font-style:normal; color:var(--cmuted); margin-left:auto; font-size:22px; }
+
+/* idea card */
+#idea { position:absolute; width:1180px; }
+html.tall #idea { width:900px; }
+#ideaLabel { font-size:30px; letter-spacing:0.14em; font-weight:500; margin-bottom:30px; color:var(--ink); }
+#ideaTitle { font-family:'Fraunces',serif; font-size:64px; font-weight:500; line-height:1.1; min-height:72px; }
+#ideaBody { font-size:34px; line-height:1.45; color:#4c473f; margin-top:22px; min-height:150px; }
+#tabs { display:flex; gap:50px; margin-top:44px; font-size:34px; font-weight:500; position:relative; color:var(--cmuted); }
+#tabs span:first-child { color:var(--ink); }
+#tabLine { position:absolute; left:0; bottom:-12px; height:4px; width:250px; background:var(--blue); border-radius:2px; }
+#runBtn { position:absolute; width:150px; height:150px; border-radius:50%; background:var(--blue); display:flex; align-items:center; justify-content:center; }
+#runBtn svg { width:62px; height:62px; }
+
+/* glow words */
+#glow { position:absolute; width:900px; height:900px; border-radius:50%; background:radial-gradient(circle,#2f62ff 0%,rgba(47,98,255,0.55) 35%,rgba(47,98,255,0) 70%); }
+.gword { position:absolute; left:0; right:0; text-align:center; top:50%; font-size:118px; font-weight:500; color:#fff; letter-spacing:-0.02em; }
+html.tall .gword { font-size:96px; }
+.stroke { position:absolute; left:50%; top:50%; width:1100px; height:500px; margin:-250px 0 0 -550px; overflow:visible; }
+#logoRing { position:absolute; width:150px; height:150px; border-radius:50%; border:2px solid #333; display:grid; place-items:center; }
+.logo { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.logo i { display:block; width:22px; height:22px; border-radius:6px; background:#2e2c29; }
+
+/* answer card */
+#ans { position:absolute; width:1150px; background:var(--card); border:1px solid var(--line); border-radius:34px; padding:48px 56px; }
+html.tall #ans { width:940px; }
+#ans .who { display:flex; align-items:center; gap:18px; font-size:30px; color:var(--muted); margin-bottom:26px; }
+#ans .who .sq { width:22px; height:22px; border-radius:6px; background:var(--r4); }
+#ansText { font-family:'Fraunces',serif; font-size:52px; line-height:1.3; color:var(--fg); min-height:270px; }
+#ansText em { font-style:normal; color:#5e5a52; }
+#thinking { font-size:52px; color:#cfc9bf; font-weight:500; }
+#thinking i { display:inline-block; width:12px; height:12px; border-radius:50%; background:#cfc9bf; margin-left:10px; vertical-align:middle; }
+
+/* tree */
+#tree { position:absolute; inset:0; }
+#tree svg { position:absolute; inset:0; width:100%; height:100%; }
+.ref { position:absolute; display:flex; align-items:center; gap:22px; font-size:34px; color:#e9e3d9; width:760px; }
+.ref .bar { flex:none; width:300px; height:14px; border-radius:7px; background:#222; position:relative; overflow:hidden; }
+.ref .bar i { position:absolute; left:0; top:0; bottom:0; width:100%; border-radius:7px; transform-origin:0 50%; }
+.ref b { font-weight:500; width:90px; text-align:right; color:#fff; }
+.ref span.t { width:260px; }
+#srcQ { position:absolute; font-family:'Fraunces',serif; font-size:34px; color:#cfc9bf; width:430px; line-height:1.3; }
+
+/* result */
+#res { position:absolute; width:1240px; background:var(--card); border:1px solid var(--line); border-radius:34px; padding:52px 60px; }
+html.tall #res { width:960px; padding:44px 44px; }
+#res .top { display:flex; justify-content:space-between; align-items:baseline; color:var(--muted); }
+#waffle { position:relative; height:430px; margin-top:40px; display:flex; gap:44px; align-items:flex-end; }
+html.tall #waffle { gap:22px; height:400px; }
+.wcol { position:relative; width:180px; height:100%; }
+html.tall .wcol { width:150px; }
+.wsq { position:absolute; width:38px; height:38px; border-radius:9px; }
+html.tall .wsq { width:32px; height:32px; border-radius:8px; }
+.wax { display:flex; gap:44px; margin-top:16px; }
+html.tall .wax { gap:22px; }
+.wax span { width:180px; text-align:center; font-size:28px; color:var(--muted); }
+html.tall .wax span { width:150px; }
+.wax b { display:block; font-family:'Fraunces',serif; font-weight:500; font-size:40px; }
+#stats { display:flex; gap:90px; margin-top:40px; border-top:1px solid var(--line); padding-top:34px; }
+#stats .n { font-family:'Fraunces',serif; font-weight:500; font-size:96px; line-height:1; }
+#stats .label { margin-top:12px; }
+
+/* slot */
+#slot { position:absolute; display:flex; align-items:center; gap:30px; font-size:62px; font-weight:500; }
+html.tall #slot { flex-direction:column; gap:150px; }
+html.tall #pNow b { display:none; }
+#slotList { position:relative; height:110px; width:760px; }
+html.tall #slotList { width:860px; }
+.slotItem { position:absolute; left:0; top:0; height:110px; display:flex; align-items:center; padding:0 34px; border-radius:24px; white-space:nowrap; }
+html.tall .slotItem { left:50%; }
+
+/* age table */
+#ageT { position:absolute; width:1200px; background:var(--card); border:1px solid var(--line); border-radius:34px; padding:48px 60px; }
+html.tall #ageT { width:960px; padding:44px; }
+#ageT .tr { display:grid; grid-template-columns:1.2fr 1fr 1fr 1.2fr; padding:22px 0; border-bottom:1px solid var(--line); font-size:40px; align-items:center; }
+#ageT .tr.h { font-size:24px; letter-spacing:0.14em; text-transform:uppercase; color:var(--muted); }
+#ageT .tr .m { font-family:'Fraunces',serif; font-size:54px; font-weight:500; }
+#objs { position:absolute; width:1240px; display:flex; flex-direction:column; gap:28px; }
+html.tall #objs { width:960px; }
+.obj { background:var(--card); border:1px solid var(--line); border-radius:28px; padding:36px 44px 36px 84px; position:relative; }
+.obj:before { content:''; position:absolute; left:40px; top:48px; width:22px; height:22px; border-radius:6px; background:var(--r1); }
+.obj p { font-size:38px; line-height:1.4; color:var(--fg); }
+.obj small { display:block; font-size:28px; color:var(--muted); margin-top:12px; }
+#objHead { font-size:30px; letter-spacing:0.14em; text-transform:uppercase; color:var(--muted); font-weight:500; }
+
+/* tested */
+#tested { position:absolute; font-size:60px; font-weight:500; display:flex; align-items:center; gap:30px; }
+.wire { position:absolute; background:var(--blue); }
+.wdot { position:absolute; width:20px; height:20px; border-radius:50%; background:var(--blue); margin:-10px 0 0 -10px; }
+#launches { position:absolute; display:flex; flex-direction:column; gap:30px; width:1000px; }
+html.tall #launches { width:900px; }
+.lc { background:#fff; color:var(--ink); border-radius:30px; padding:34px 44px; display:flex; align-items:center; gap:40px; box-shadow:0 20px 60px rgba(0,0,0,0.18); }
+.lc .nm { font-family:'Fraunces',serif; font-size:50px; font-weight:500; line-height:1.05; }
+.lc .yr { font-size:24px; letter-spacing:0.14em; color:var(--cmuted); text-transform:uppercase; margin-bottom:8px; }
+.lc .sc { margin-left:auto; text-align:right; }
+.lc .sc b { font-family:'Fraunces',serif; font-weight:500; font-size:84px; line-height:1; }
+.lc .sc span { font-size:26px; color:var(--cmuted); margin-left:6px; }
+.tag { display:inline-block; font-size:26px; font-weight:500; padding:8px 18px; border-radius:999px; margin-top:12px; }
+.tag.flop { background:#fde4e1; color:#b8322a; } .tag.hit { background:#e2e9ff; color:#1d44e8; } .tag.miss { background:#eee9e1; color:#6d665b; }
+.ok { width:64px; height:64px; border-radius:50%; display:grid; place-items:center; flex:none; font-size:34px; font-weight:700; color:#1d44e8; }
+#fourOf { position:absolute; text-align:center; color:#fff; }
+#fourOf .serif { font-size:300px; line-height:1; }
+html.tall #fourOf .serif { font-size:240px; }
+#fourOf p { font-size:52px; font-weight:500; margin-top:10px; }
+
+/* shoppers */
+.dotp { position:absolute; width:56px; height:56px; border-radius:16px; }
+#shopT { position:absolute; text-align:center; }
+#shopT .serif { font-size:130px; line-height:1; color:var(--ink); }
+#shopT p { font-size:40px; color:#4c473f; margin-top:14px; }
+#corr { position:absolute; width:1240px; }
+html.tall #corr { width:920px; }
+#corr .q { font-size:30px; letter-spacing:0.12em; text-transform:uppercase; color:var(--cmuted); font-weight:500; margin-bottom:40px; }
+.cb { display:flex; align-items:center; gap:30px; margin-bottom:40px; }
+html.tall .cb { flex-wrap:wrap; gap:16px 24px; }
+.cb .nm { width:420px; font-size:40px; font-weight:500; }
+html.tall .cb .nm { width:100%; }
+.cb .tr { flex:1; height:64px; border-radius:16px; background:#ebe5dc; position:relative; overflow:hidden; }
+.cb .tr i { position:absolute; left:0; top:0; bottom:0; width:100%; border-radius:16px; transform-origin:0 50%; }
+.cb b { font-family:'Fraunces',serif; font-weight:500; font-size:76px; width:170px; text-align:right; }
+#rel { font-size:40px; color:#4c473f; margin-top:20px; }
+#rel b { color:var(--ink); font-weight:700; }
+
+/* try free */
+#tryT { position:absolute; font-size:64px; font-weight:500; color:var(--ink); }
+#browser { position:absolute; width:1080px; background:#fff; border-radius:30px; border:1px solid var(--cline); box-shadow:0 30px 80px rgba(0,0,0,0.08); overflow:hidden; }
+html.tall #browser { width:900px; }
+#browser .bar { height:64px; background:#f1ece4; display:flex; align-items:center; gap:12px; padding:0 26px; }
+#browser .bar i { width:16px; height:16px; border-radius:50%; background:#ddd5c9; }
+#browser .bar span { margin-left:20px; font-size:24px; color:var(--cmuted); background:#fff; border-radius:12px; padding:6px 20px; }
+#browser .in { padding:56px 60px; text-align:center; }
+#browser .in .serif { font-size:70px; color:var(--ink); }
+#browser .in p { font-size:34px; color:#4c473f; margin-top:18px; }
+#freeBtn { display:inline-flex; align-items:center; gap:18px; margin-top:40px; background:var(--blue); color:#fff; font-size:44px; font-weight:500; padding:30px 64px; border-radius:999px; }
+#fly { position:absolute; inset:0; }
+.fsq { position:absolute; width:70px; height:70px; border-radius:18px; }
+#freeCount { position:absolute; text-align:center; color:var(--ink); }
+#freeCount .serif { font-size:240px; line-height:1; }
+#freeCount p { font-size:44px; font-weight:500; margin-top:6px; }
+.plan { position:absolute; width:760px; height:460px; border-radius:40px; padding:56px 64px; display:flex; flex-direction:column; justify-content:space-between; }
+html.tall .plan { width:820px; }
+.plan .k { font-size:28px; letter-spacing:0.16em; text-transform:uppercase; font-weight:500; }
+.plan .p { font-family:'Fraunces',serif; font-weight:500; font-size:140px; line-height:1; }
+.plan .p small { font-family:'Satoshi',sans-serif; font-size:40px; font-weight:500; margin-left:12px; }
+.plan .d { font-size:36px; font-weight:500; }
+#plans { position:absolute; inset:0; perspective:1600px; }
+
+/* outro */
+#typed { position:absolute; font-size:76px; font-weight:500; color:#fff; white-space:nowrap; }
+html.tall #typed { font-size:62px; }
+#stairs { position:absolute; inset:0; }
+.st { position:absolute; bottom:0; transform-origin:50% 100%; }
+#close { position:absolute; left:0; right:0; text-align:center; top:50%; font-size:64px; font-weight:500; color:#fff; text-shadow:0 2px 30px rgba(0,0,0,0.25); }
+html.tall #close { font-size:58px; padding:0 60px; }
+#end { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+#end .logo i { width:46px; height:46px; border-radius:12px; }
+#end .logo { gap:14px; }
+#endName { font-family:'Fraunces',serif; font-size:72px; font-weight:500; margin-top:48px; color:#fff; }
+html.tall #endName { font-size:60px; padding:0 40px; }
+#endUrl { margin-top:34px; font-size:46px; font-weight:500; color:#fff; background:var(--blue); padding:18px 46px; border-radius:999px; }
+#endGit { margin-top:34px; font-size:28px; color:var(--muted); }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="66" data-width="1920" data-height="1080">
+
+  <!-- A. Introducing -->
+  <div id="sA" class="scene black clip" data-start="0" data-duration="1.8" data-track-index="1" data-track-kind="graphics">
+    <div id="rings"><div class="ring" id="ring1"></div><div class="ring" id="ring2"></div><div class="ring" id="ring3"></div></div>
+    <div class="center small" id="introW" style="color:#fff">Introducing</div>
+    <div id="blobsA"><div class="blob" id="bA1"></div><div class="blob" id="bA2"></div><div class="blob" id="bA3"></div></div>
+  </div>
+
+  <!-- B. Synthetic on gradient -->
+  <div id="sB" class="scene grad clip" data-start="1.8" data-duration="1.2" data-track-index="1" data-track-kind="graphics">
+    <div class="blob" id="bB1"></div><div class="blob" id="bB2"></div>
+    <div class="center small" id="synW">Synthetic</div>
+  </div>
+
+  <!-- C. Huge 100 -->
+  <div id="sC" class="scene black clip" data-start="3" data-duration="1.4" data-track-index="1" data-track-kind="graphics">
+    <div class="blob" id="bC1"></div><div class="blob" id="bC2"></div><div class="blob" id="bC3"></div>
+    <div class="center" id="bigNum">100</div>
+    <div id="bigSub">AI customers</div>
+  </div>
+
+  <!-- D. Tagline wave -->
+  <div id="sD" class="scene white clip" data-start="4.4" data-duration="1.8" data-track-index="1" data-track-kind="graphics">
+    <div class="cam"><div id="wave"><span>Ask</span><span>100</span><span>customers</span><span>before</span><span>you</span><span>launch</span></div></div>
+  </div>
+
+  <!-- E. Market of people -->
+  <div id="sE" class="scene white clip" data-start="6.2" data-duration="3.8" data-track-index="1" data-track-kind="graphics">
+    <div class="cam" id="camE">
+      <div id="pBig">
+        <div id="pNow"><b>YOUR MARKET</b></div>
+        <div class="pcard" id="pc1"><span class="sq" style="background:var(--r3)"></span><span class="age">48</span><div><div class="job">School teacher</div><div class="inc">Low income</div></div></div>
+        <div class="pcard" id="pc2"><span class="sq" style="background:var(--r4)"></span><span class="age">50</span><div><div class="job">Doctor</div><div class="inc">Middle income</div></div></div>
+      </div>
+      <div id="pGrid">
+        <div class="head"><span class="label">A market of people</span><span class="label">United States, ages 18 to 65</span></div>
+        <div class="rows" id="pRows"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F. Idea types in -->
+  <div id="sF" class="scene white clip" data-start="10" data-duration="3.2" data-track-index="1" data-track-kind="graphics">
+    <div class="cam" id="camF">
+      <div id="idea">
+        <div id="ideaLabel">YOUR IDEA<span class="caret" id="ideaCaret"></span></div>
+        <div id="ideaTitle"></div>
+        <div id="ideaBody"></div>
+        <div id="tabs"><span>Would you buy it?</span><span>Is it relevant?</span><div id="tabLine"></div></div>
+      </div>
+      <div id="runBtn"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div>
+    </div>
+  </div>
+
+  <!-- G. Glow words -->
+  <div id="sG" class="scene black clip" data-start="13.2" data-duration="3.9" data-track-index="1" data-track-kind="graphics">
+    <div class="cam"><div id="glow"></div></div>
+    <svg class="stroke" id="stk1" viewBox="0 0 1100 500"><path d="M80 380 C 300 470, 760 470, 1020 300" pathLength="1" fill="none" stroke="#e5483f" stroke-width="26" stroke-linecap="round"/></svg>
+    <svg class="stroke" id="stk2" viewBox="0 0 1100 500"><path d="M1040 120 C 820 20, 300 20, 90 160" pathLength="1" fill="none" stroke="#f2b826" stroke-width="26" stroke-linecap="round"/></svg>
+    <svg class="stroke" id="stk3" viewBox="0 0 1100 500"><path d="M120 420 C 420 500, 900 420, 1000 180" pathLength="1" fill="none" stroke="#2f62ff" stroke-width="26" stroke-linecap="round"/></svg>
+    <div class="gword" id="gw1">Real ages.</div>
+    <div class="gword" id="gw2">Real jobs.</div>
+    <div class="gword" id="gw3">Their own words.</div>
+    <div class="center" id="logoRing"><div class="logo"><i style="background:var(--r1)"></i><i></i><i></i><i></i><i style="background:var(--r3)"></i><i></i><i></i><i></i><i style="background:var(--blue)"></i></div></div>
+  </div>
+
+  <!-- H. One answer, scoring, tree -->
+  <div id="sH" class="scene black clip" data-start="17.1" data-duration="7.4" data-track-index="1" data-track-kind="graphics">
+    <div class="cam" id="camH">
+      <div id="ans">
+        <div class="who"><span class="sq"></span>28, barista, Brooklyn, New York</div>
+        <div id="ansText"></div>
+      </div>
+    </div>
+    <div class="center" id="thinking">Scoring by meaning<i id="td1"></i><i id="td2"></i><i id="td3"></i></div>
+    <div id="tree">
+      <div id="srcQ">&ldquo;I like the idea of making cold brew at home...&rdquo;</div>
+      <svg id="treeSvg"></svg>
+      <div class="ref" id="ref0"><span class="t">Would not buy</span><span class="bar"><i style="background:var(--r1)"></i></span><b>10%</b></div>
+      <div class="ref" id="ref1"><span class="t">Probably not</span><span class="bar"><i style="background:var(--r2)"></i></span><b>16%</b></div>
+      <div class="ref" id="ref2"><span class="t">Unsure</span><span class="bar"><i style="background:var(--r3)"></i></span><b>12%</b></div>
+      <div class="ref" id="ref3"><span class="t">Probably</span><span class="bar"><i style="background:var(--r4)"></i></span><b>25%</b></div>
+      <div class="ref" id="ref4"><span class="t">Would buy</span><span class="bar"><i style="background:var(--r5)"></i></span><b>37%</b></div>
+    </div>
+  </div>
+
+  <!-- I. Result waffle -->
+  <div id="sI" class="scene black clip" data-start="24.5" data-duration="6.2" data-track-index="1" data-track-kind="graphics">
+    <div class="cam" id="camI">
+      <div id="res">
+        <div class="top"><span class="label">BrewBuddy, $29 &middot; 100 customers</span><span class="label">Sample result</span></div>
+        <div id="waffle"></div>
+        <div class="wax"><span><b style="color:var(--r1)">1</b>10%</span><span><b style="color:var(--r2)">2</b>21%</span><span><b style="color:var(--r3)">3</b>20%</span><span><b style="color:var(--r4)">4</b>22%</span><span><b style="color:var(--r5)">5</b>26%</span></div>
+        <div id="stats"><div><div class="n" id="nMean">0.00</div><div class="label">Mean of 5</div></div><div><div class="n" id="nPct">0%</div><div class="label">Rated 4 or 5</div></div></div>
+      </div>
+    </div>
+    <div id="wipeCard" class="abs" style="border-radius:40px;background:var(--grad)"></div>
+  </div>
+
+  <!-- J. Slot list -->
+  <div id="sJ" class="scene grad clip" data-start="30.7" data-duration="3.8" data-track-index="1" data-track-kind="graphics">
+    <div class="blob" id="bJ1"></div>
+    <div class="cam"><div id="slot"><span id="slotHead">See your results</span><div id="slotList">
+      <div class="slotItem" id="sl0">by age</div><div class="slotItem" id="sl1">by income</div><div class="slotItem" id="sl2">by objection</div><div class="slotItem" id="sl3">with questions to ask</div>
+    </div></div></div>
+  </div>
+
+  <!-- K. By age, objections -->
+  <div id="sK" class="scene black clip" data-start="34.5" data-duration="6.5" data-track-index="1" data-track-kind="graphics">
+    <div class="cam" id="camK">
+      <div id="ageT">
+        <div class="tr h"><span>Age</span><span>Answers</span><span>Mean</span><span>Rated 4 or 5</span></div>
+        <div class="tr"><span>18 to 24</span><span>4</span><span class="m" data-v="3.18">3.18</span><span>41%</span></div>
+        <div class="tr"><span>25 to 34</span><span>4</span><span class="m" data-v="3.37">3.37</span><span>51%</span></div>
+        <div class="tr"><span>35 to 44</span><span>2</span><span class="m" data-v="3.53">3.53</span><span>54%</span></div>
+        <div class="tr"><span>45 to 54</span><span>4</span><span class="m" data-v="3.42">3.42</span><span>51%</span></div>
+        <div class="tr" style="border:0"><span>65 and over</span><span>2</span><span class="m" data-v="3.19">3.19</span><span>49%</span></div>
+      </div>
+      <div id="objs">
+        <div id="objHead">What puts people off</div>
+        <div class="obj" id="ob1"><p>At $29, it's a big upfront cost for someone on a student budget.</p><small>23, university student</small></div>
+        <div class="obj" id="ob2"><p>I already own an espresso machine, so I'd need to be sure I'd use a cold brew bottle often.</p><small>31, software engineer</small></div>
+        <div class="obj" id="ob3"><p>I work part-time and money is tight, so $29 for a bottle is a lot.</p><small>19, warehouse worker</small></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- L. Tested on famous launches -->
+  <div id="sL" class="scene white clip" data-start="41" data-duration="2.2" data-track-index="1" data-track-kind="graphics">
+    <div class="wire" id="wL"></div><div class="wire" id="wR"></div><div class="wire" id="wT"></div><div class="wire" id="wB"></div>
+    <div class="wdot" id="dL"></div><div class="wdot" id="dR"></div><div class="wdot" id="dT"></div><div class="wdot" id="dB"></div>
+    <div class="center" id="testedWrap" style="white-space:nowrap;font-size:60px;font-weight:500;color:var(--ink)"><span id="testedA"></span><span class="caret" id="testedCaret"></span></div>
+  </div>
+
+  <!-- M. Launch cards -->
+  <div id="sM" class="scene grad clip" data-start="43.2" data-duration="6" data-track-index="1" data-track-kind="graphics">
+    <div class="blob" id="bM1"></div><div class="blob" id="bM2"></div>
+    <div class="cam" id="camM">
+      <div id="launches">
+        <div class="lc"><div><div class="yr">Launched 2016</div><div class="nm">Juicero</div><span class="tag flop">Flopped</span></div><div class="sc"><b>2.5</b><span>of 5</span></div><div class="ok" style="background:#e2e9ff">&#10003;</div></div>
+        <div class="lc"><div><div class="yr">Launched 2023</div><div class="nm">Dyson Zone</div><span class="tag flop">Flopped</span></div><div class="sc"><b>2.2</b><span>of 5</span></div><div class="ok" style="background:#e2e9ff">&#10003;</div></div>
+        <div class="lc"><div><div class="yr">Launched 2015</div><div class="nm">Glossier Boy Brow</div><span class="tag hit">Did well</span></div><div class="sc"><b>3.1</b><span>of 5</span></div><div class="ok" style="background:#e2e9ff">&#10003;</div></div>
+        <div class="lc"><div><div class="yr">Launched 2022</div><div class="nm">Stanley Quencher</div><span class="tag hit">Did well</span></div><div class="sc"><b>3.1</b><span>of 5</span></div><div class="ok" style="background:#e2e9ff">&#10003;</div></div>
+        <div class="lc"><div><div class="yr">Launched 2019</div><div class="nm">Liquid Death</div><span class="tag miss">Did well, we said 2.6</span></div><div class="sc"><b>2.6</b><span>of 5</span></div><div class="ok" style="background:#fde4e1;color:#b8322a">&#10005;</div></div>
+      </div>
+    </div>
+    <div id="fourOf"><div class="serif">4 of 5</div><p>famous launches called right</p></div>
+  </div>
+
+  <!-- N. Real shoppers -->
+  <div id="sN" class="scene white clip" data-start="49.2" data-duration="6" data-track-index="1" data-track-kind="graphics">
+    <div id="shopDots"></div>
+    <div id="shopT"><div class="serif">2,000</div><p>real US shoppers, 40 grocery products</p></div>
+    <div id="corr">
+      <div class="q">How well each group matched real buying</div>
+      <div class="cb"><span class="nm">20 AI customers</span><span class="tr"><i id="cb1" style="background:var(--blue)"></i></span><b id="cv1">0.00</b></div>
+      <div class="cb"><span class="nm">20 more real shoppers</span><span class="tr"><i id="cb2" style="background:var(--r3)"></i></span><b id="cv2">0.00</b></div>
+      <div id="rel">About <b>90% of human test-retest reliability</b></div>
+    </div>
+  </div>
+
+  <!-- O. Try free + plans -->
+  <div id="sO" class="scene white clip" data-start="55.2" data-duration="3.4" data-track-index="1" data-track-kind="graphics">
+    <div class="cam" id="camO">
+      <div id="browser"><div class="bar"><i></i><i></i><i></i><span>synthetic.aryaman.club</span></div>
+        <div class="in"><div class="serif">Try it on your idea.</div><p>No sign-up, no API key, no card.</p><div id="freeBtn">Run a free survey &rarr;</div></div></div>
+    </div>
+    <div id="fly"></div>
+    <div id="freeCount"><div class="serif" id="fcN">0</div><p>customers free, right now</p></div>
+  </div>
+
+  <div id="sP" class="scene black clip" data-start="58.6" data-duration="2.6" data-track-index="1" data-track-kind="graphics">
+    <div id="plans">
+      <div class="plan" id="pl1" style="background:#f6f2ec;color:var(--ink)"><span class="k">Signed in</span><div class="p">20<small>customers</small></div><span class="d">One free survey</span></div>
+      <div class="plan" id="pl2" style="background:var(--r3);color:var(--ink)"><span class="k">Studio</span><div class="p">$5<small>a month</small></div><span class="d">Up to 300 customers</span></div>
+      <div class="plan" id="pl3" style="background:var(--blue);color:#fff"><span class="k">Pro</span><div class="p">$10<small>a month</small></div><span class="d">Up to 500 customers</span></div>
+    </div>
+  </div>
+
+  <!-- Q. Outro -->
+  <div id="sQ" class="scene black clip" data-start="61.2" data-duration="2.4" data-track-index="1" data-track-kind="graphics">
+    <div id="stairs"></div>
+    <div class="center" id="typed"><span id="typedT"></span><span class="caret" id="typedC"></span></div>
+    <div id="close">Ask 100 customers first.</div>
+  </div>
+
+  <div id="sR" class="scene black clip" data-start="63.6" data-duration="2.4" data-track-index="1" data-track-kind="graphics">
+    <div id="end">
+      <div class="logo" id="endLogo"><i style="background:var(--r1)"></i><i></i><i></i><i></i><i style="background:var(--r3)"></i><i></i><i></i><i></i><i style="background:var(--blue)"></i></div>
+      <div id="endName">Synthetic Consumer Research</div>
+      <div id="endUrl">synthetic.aryaman.club</div>
+      <div id="endGit">Open source on GitHub: AryamanSi17/synthetic-consumer-research</div>
+    </div>
+  </div>
+
+  <audio id="music" class="clip" data-start="0" data-duration="66" data-track-index="9" src="assets/audio/soundtrack.wav"></audio>
+</div>
+
+<script>
+(function () {
+  const TALL = window.TALL, W = TALL ? 1080 : 1920, H = TALL ? 1920 : 1080;
+  const root = document.getElementById('root');
+  root.dataset.width = W; root.dataset.height = H;
+  const $ = s => document.querySelector(s);
+  const tl = gsap.timeline({ paused: true });
+  gsap.set('.center', { xPercent: -50, yPercent: -50 });
+  gsap.set(['.gword', '#close'], { yPercent: -50 });
+  const C = ['#e5483f', '#b8615a', '#f2b826', '#7a9bf8', '#2f62ff'];
+
+  // deterministic random
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+  function typeInto(el, text, at, dur) {
+    const o = { n: 0 };
+    tl.to(o, { n: text.length, duration: dur, ease: 'none', onUpdate: () => { el.textContent = text.slice(0, Math.round(o.n)); } }, at);
+  }
+  function countTo(el, to, at, dur, dec, suffix) {
+    const o = { v: 0 };
+    tl.to(o, { v: to, duration: dur, ease: 'power2.out', onUpdate: () => { el.textContent = o.v.toFixed(dec) + (suffix || ''); } }, at);
+  }
+  function blurIn(t, at, d, extra) { tl.fromTo(t, Object.assign({ opacity: 0, filter: 'blur(18px)' }, extra && extra.from), Object.assign({ opacity: 1, filter: 'blur(0px)', duration: d || 0.5, ease: 'power3.out' }, extra && extra.to), at); }
+  function blurOut(t, at, d) { tl.to(t, { opacity: 0, filter: 'blur(18px)', duration: d || 0.35, ease: 'power2.in' }, at); }
+
+  // ---------- A. Introducing (0 - 1.8)
+  [['#ring1', 900, -300, -250], ['#ring2', 500, 1300, -120], ['#ring3', 700, 1150, 650]].forEach(([id, s, x, y], i) => {
+    gsap.set(id, { width: s, height: s, left: TALL ? x * 0.56 : x, top: TALL ? y * 1.78 : y });
+    tl.fromTo(id, { rotation: 0, x: 0, opacity: 0 }, { x: i % 2 ? -80 : 80, y: i ? 40 : -40, opacity: 1, duration: 1.8, ease: 'none' }, 0);
+  });
+  blurIn('#introW', 0.15, 0.6);
+  [['#bA1', 900, C[4]], ['#bA2', 700, C[0]], ['#bA3', 800, C[2]]].forEach(([id, s, c], i) => {
+    const ty = H * 0.5 - s / 2 - (i - 1) * 120;
+    gsap.set(id, { width: s, height: s, background: c, left: W * (0.1 + i * 0.3) - s / 2, top: ty });
+    tl.fromTo(id, { y: H + 50 - ty }, { y: 0, duration: 0.55, ease: 'power3.out' }, 1.25 + i * 0.07);
+    tl.to(id, { scale: 3.2, duration: 0.5, ease: 'power2.in' }, 1.45 + i * 0.05);
+  });
+  blurOut('#introW', 1.3, 0.3);
+
+  // ---------- B. Synthetic (1.8 - 3.0)
+  gsap.set('#bB1', { width: 700, height: 700, background: '#e5483f', opacity: 0.35, left: -200, top: H - 400 });
+  gsap.set('#bB2', { width: 600, height: 600, background: '#f2b826', opacity: 0.3, left: W - 350, top: -250 });
+  tl.fromTo(['#bB1', '#bB2'], { scale: 0.8 }, { scale: 1.15, duration: 1.2, ease: 'none' }, 1.8);
+  blurIn('#synW', 1.85, 0.5, { from: { y: 20 }, to: { y: 0 } });
+  blurOut('#synW', 2.75, 0.25);
+
+  // ---------- C. 100 (3.0 - 4.4)
+  [['#bC1', 600, C[4], -150, -150], ['#bC2', 500, C[0], W - 300, H - 320], ['#bC3', 420, C[2], W - 260, -160]].forEach(([id, s, c, x, y]) => {
+    gsap.set(id, { width: s, height: s, background: c, left: x, top: y, opacity: 0.9 });
+  });
+  tl.fromTo(['#bC1', '#bC2', '#bC3'], { scale: 1.6 }, { scale: 1, duration: 1.4, ease: 'power2.out' }, 3.0);
+  tl.fromTo('#bigNum', { scale: 1.25, opacity: 0, filter: 'blur(30px)' }, { scale: 1, opacity: 1, filter: 'blur(0px)', duration: 0.6, ease: 'power3.out' }, 3.0);
+  blurIn('#bigSub', 3.55, 0.4);
+
+  // ---------- D. Wave tagline (4.4 - 6.2)
+  document.querySelectorAll('#wave span').forEach((s, i) => {
+    tl.fromTo(s, { y: 60 + Math.sin(i) * 40, opacity: 0, rotation: (i % 2 ? 6 : -6) }, { y: 0, opacity: 1, rotation: 0, duration: 0.6, ease: 'back.out(2)' }, 4.45 + i * 0.07);
+  });
+  tl.to('#sD .cam', { scale: 1.06, duration: 1.8, ease: 'none' }, 4.4);
+  blurOut('#wave', 5.95, 0.25);
+
+  // ---------- E. Personas (6.2 - 10.0)
+  const people = [['48', 'School teacher', 'Low income'], ['50', 'Doctor', 'Middle income'], ['31', 'School teacher', 'Middle income'], ['22', 'Delivery rider', 'Upper-middle income'],
+    ['30', 'Nurse', 'Middle income'], ['21', 'Retail assistant', 'Low income'], ['44', 'Sales manager', 'Middle income'], ['29', 'Small shop owner', 'Low income'],
+    ['28', 'Barista', 'Brooklyn, New York'], ['23', 'University student', 'Austin, Texas'], ['19', 'Warehouse worker', 'Atlanta, Georgia'], ['31', 'Software engineer', 'Middle income']];
+  const rows = $('#pRows');
+  people.forEach((p, i) => { const d = document.createElement('div'); d.className = 'prow'; d.innerHTML = `<span class="sq" style="background:${C[i % 5]}"></span><b>${p[0]}</b><span>${p[1]}</span><i>${p[2]}</i>`; rows.appendChild(d); });
+  tl.fromTo('#pc1', { y: 120, opacity: 0, filter: 'blur(12px)' }, { y: 0, opacity: 1, filter: 'blur(0px)', duration: 0.55, ease: 'power3.out' }, 6.25);
+  tl.fromTo('#pc2', { y: 120, opacity: 0, filter: 'blur(12px)' }, { y: 0, opacity: 1, filter: 'blur(0px)', duration: 0.55, ease: 'power3.out' }, 6.4);
+  tl.fromTo('#pNow', { scaleX: 0, transformOrigin: '0 50%' }, { scaleX: 1, duration: 0.6, ease: 'power3.inOut' }, 6.5);
+  tl.fromTo('#pBig', { scale: 1.15 }, { scale: 1, duration: 1.4, ease: 'power2.out' }, 6.2);
+  // pull back: big cards shrink into the grid
+  tl.to('#pBig', { scale: 0.42, opacity: 0, filter: 'blur(10px)', duration: 0.6, ease: 'power3.in' }, 7.6);
+  tl.fromTo('#pGrid', { scale: 1.8, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.8, ease: 'power3.out' }, 7.85);
+  tl.from('#pRows .prow', { opacity: 0, y: 20, duration: 0.35, stagger: 0.05, ease: 'power2.out' }, 7.95);
+  tl.to('#pGrid', { scale: 0.96, duration: 1.4, ease: 'none' }, 8.6);
+  blurOut('#pGrid', 9.75, 0.25);
+
+  // ---------- F. Idea (10.0 - 13.2)
+  blurIn('#idea', 10.0, 0.35);
+  tl.fromTo('#ideaCaret', { opacity: 1 }, { opacity: 0, duration: 0.25, repeat: 3, yoyo: true, ease: 'steps(1)' }, 10.0);
+  typeInto($('#ideaTitle'), 'BrewBuddy: smart cold brew bottle', 10.3, 0.7);
+  typeInto($('#ideaBody'), 'A glass bottle with a built-in filter. It makes cold brew overnight, with no machine. Price: $29.', 11.0, 1.0);
+  tl.fromTo('#tabs', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.3 }, 11.4);
+  gsap.set('#runBtn', { x: TALL ? 0 : 0, y: TALL ? 560 : 380, opacity: 0 });
+  tl.to('#runBtn', { opacity: 1, duration: 0.25 }, 12.0);
+  tl.to('#idea', { opacity: 0, filter: 'blur(14px)', duration: 0.35 }, 12.25);
+  tl.to('#runBtn', { y: 0, duration: 0.45, ease: 'power3.inOut' }, 12.25);
+  tl.to('#runBtn', { scale: 0.82, duration: 0.1, ease: 'power2.in' }, 12.72);
+  tl.to('#runBtn', { scale: 1, duration: 0.15, ease: 'power2.out' }, 12.82);
+  tl.to('#runBtn', { scale: 7, filter: 'blur(40px)', duration: 0.38, ease: 'power3.in' }, 12.95);
+  tl.to('#sF', { backgroundColor: '#000', duration: 0.3 }, 12.95);
+
+  // ---------- G. Glow words (13.2 - 17.1)
+  tl.fromTo('#glow', { scale: 1.6, opacity: 1 }, { scale: 0.9, opacity: 0.85, duration: 1.0, ease: 'power2.out' }, 13.2);
+  tl.to('#glow', { scale: 0.2, opacity: 0, duration: 0.6, ease: 'power2.in' }, 14.2);
+  const gw = ['#gw1', '#gw2', '#gw3'];
+  gw.forEach((g, i) => {
+    const at = 13.35 + i * 0.95;
+    tl.fromTo(g, { opacity: 0, filter: 'blur(20px)', scale: 1.1 }, { opacity: 1, filter: 'blur(0px)', scale: 1, duration: 0.4, ease: 'power3.out' }, at);
+    if (i < 2) tl.to(g, { opacity: 0, filter: 'blur(16px)', duration: 0.25 }, at + 0.75);
+    const p = `#stk${i + 1} path`;
+    tl.fromTo(p, { strokeDasharray: '0.35 1', strokeDashoffset: 0.35 }, { strokeDashoffset: -1, duration: 0.95, ease: 'power2.inOut' }, at - 0.1);
+  });
+  if (TALL) gsap.set('.stroke', { scale: 0.85 });
+  tl.to('#gw3', { x: TALL ? 0 : -110, y: TALL ? -120 : 0, duration: 0.45, ease: 'power3.inOut' }, 15.75);
+  gsap.set('#logoRing', { x: TALL ? 0 : 420, y: TALL ? 60 : 0 });
+  tl.fromTo('#logoRing', { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(2)' }, 15.95);
+  tl.from('#logoRing .logo i', { scale: 0, duration: 0.3, stagger: 0.03, ease: 'back.out(2)' }, 16.0);
+  blurOut(['#gw3', '#logoRing'], 16.8, 0.3);
+
+  // ---------- H. Answer -> scoring -> tree (17.1 - 24.5)
+  blurIn('#ans', 17.15, 0.45, { from: { y: 40 }, to: { y: 0 } });
+  const s1 = "I like the idea of making cold brew at home, since I spend a lot of money on it, and I'd probably look at it.";
+  const s2 = " But $29 is a lot for me right now, so I'd likely wait for a sale.";
+  const at = $('#ansText');
+  const o1 = { n: 0 };
+  tl.to(o1, { n: s1.length + s2.length, duration: 2.3, ease: 'none', onUpdate: () => {
+    const n = Math.round(o1.n); at.innerHTML = s1.slice(0, n) + (n > s1.length ? '<em>' + s2.slice(0, n - s1.length) + '</em>' : '');
+  } }, 17.45);
+  tl.fromTo('#camH', { scale: 1 }, { scale: 1.06, duration: 2.6, ease: 'none' }, 17.1);
+  tl.to('#camH', { scale: 1.9, x: TALL ? 300 : 500, filter: 'blur(14px)', opacity: 0, duration: 0.5, ease: 'power3.in' }, 20.0);
+  // scoring by meaning
+  blurIn('#thinking', 20.4, 0.35);
+  ['#td1', '#td2', '#td3'].forEach((d, i) => tl.fromTo(d, { opacity: 0.25 }, { opacity: 1, duration: 0.2, repeat: 3, yoyo: true, ease: 'none' }, 20.5 + i * 0.12));
+  blurOut('#thinking', 21.45, 0.25);
+  // tree
+  const svg = $('#treeSvg');
+  const qx = TALL ? 120 : 150, qy = TALL ? 560 : H / 2;
+  gsap.set('#srcQ', { left: qx, top: qy - 70 });
+  if (TALL) gsap.set('#srcQ', { width: 840, top: 360 });
+  const sx = TALL ? W / 2 : 640, sy = TALL ? 560 : H / 2;
+  const rx = TALL ? 160 : 960;
+  const ys = TALL ? [800, 960, 1120, 1280, 1440] : [250, 395, 540, 685, 830];
+  let paths = TALL ? `<path id="trunk" d="M${W / 2} 470 L${W / 2} 640 L110 640" pathLength="1" stroke="#555" stroke-width="2" fill="none"/>`
+    : `<path id="trunk" d="M600 ${sy} L760 ${sy}" pathLength="1" stroke="#555" stroke-width="2" fill="none"/>`;
+  ys.forEach((y, i) => {
+    const x0 = 760, y0 = sy;
+    paths += TALL ? `<path class="br" d="M110 640 L110 ${y} L145 ${y}" pathLength="1" stroke="#555" stroke-width="2" fill="none"/>`
+      : `<path class="br" d="M${x0} ${y0} C ${x0 + 90} ${y0}, ${x0 + 90} ${y}, ${rx - 30} ${y}" pathLength="1" stroke="#555" stroke-width="2" fill="none"/>`;
+    gsap.set('#ref' + i, { left: TALL ? 160 : rx, top: y - 24 });
+  });
+  paths += `<circle id="tdot" cx="${TALL ? 110 : 760}" cy="${TALL ? 640 : sy}" r="10" fill="#2f62ff"/>`;
+  svg.innerHTML = paths;
+  blurIn('#srcQ', 21.6, 0.35);
+  tl.fromTo('#trunk', { strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.3, ease: 'power2.out' }, 21.8);
+  tl.fromTo('#tdot', { scale: 0, transformOrigin: '50% 50%' }, { scale: 1, duration: 0.25, ease: 'back.out(3)' }, 22.05);
+  tl.fromTo('.br', { strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.45, stagger: 0.06, ease: 'power2.out' }, 22.15);
+  const pct = [10, 16, 12, 25, 37];
+  pct.forEach((p, i) => {
+    tl.fromTo('#ref' + i, { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.3, ease: 'power2.out' }, 22.4 + i * 0.08);
+    tl.fromTo(`#ref${i} .bar i`, { scaleX: 0 }, { scaleX: p / 37, duration: 0.6, ease: 'power3.out' }, 22.7 + i * 0.08);
+  });
+  tl.to('#tree', { opacity: 0, filter: 'blur(14px)', duration: 0.3 }, 24.2);
+
+  // ---------- I. Waffle (24.5 - 30.7)
+  const counts = [10, 21, 20, 22, 26];
+  const wf = $('#waffle'), sq = TALL ? 32 : 38, gap = TALL ? 6 : 8;
+  let k = 0;
+  counts.forEach((n, c) => {
+    const col = document.createElement('div'); col.className = 'wcol'; wf.appendChild(col);
+    for (let j = 0; j < n; j++) {
+      const s = document.createElement('i'); s.className = 'wsq'; s.id = 'w' + (k++);
+      s.style.background = C[c]; s.style.left = (j % 4) * (sq + gap) + 'px'; s.style.bottom = Math.floor(j / 4) * (sq + gap) + 'px';
+      col.appendChild(s);
+    }
+  });
+  blurIn('#res', 24.55, 0.4, { from: { y: 60 }, to: { y: 0 } });
+  const order = Array.from(wf.querySelectorAll('.wsq')).map(e => ({ e, r: rnd() })).sort((a, b) => a.r - b.r).map(o => o.e);
+  tl.fromTo(order, { y: -500, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: 'bounce.out', stagger: 0.016 }, 24.85);
+  countTo($('#nMean'), 3.33, 26.4, 1.0, 2);
+  countTo($('#nPct'), 49, 26.5, 1.0, 0, '%');
+  tl.fromTo('#camI', { scale: 1.0 }, { scale: 1.08, duration: 3.2, ease: 'none' }, 24.5);
+  tl.to('#camI', { scale: TALL ? 1.1 : 1.5, y: TALL ? -200 : -330, duration: 1.1, ease: 'power3.inOut' }, 27.7);
+  tl.to('#camI', { opacity: 0.0, duration: 0.3 }, 30.2);
+  // wipe card grows into gradient
+  const ix = (W - 600) / 2, iy = (H - 240) / 2;
+  gsap.set('#wipeCard', { left: 0, top: 0, width: W, height: H, borderRadius: 0, opacity: 0, clipPath: `inset(${iy}px ${ix}px round 40px)` });
+  tl.to('#wipeCard', { opacity: 1, duration: 0.15 }, 30.1);
+  tl.to('#wipeCard', { clipPath: 'inset(0px 0px round 0px)', duration: 0.45, ease: 'power3.in' }, 30.2);
+
+  // ---------- J. Slot (30.7 - 34.5)
+  gsap.set('#bJ1', { width: 800, height: 800, background: '#e5483f', opacity: 0.25, left: W - 500, top: H - 500 });
+  tl.fromTo('#bJ1', { x: 0 }, { x: -200, duration: 3.8, ease: 'none' }, 30.7);
+  blurIn('#slotHead', 30.8, 0.4);
+  const items = ['#sl0', '#sl1', '#sl2', '#sl3'];
+  items.forEach((s, i) => gsap.set(s, { y: i * 120, opacity: 0, xPercent: TALL ? -50 : 0 }));
+  for (let step = 0; step < 4; step++) {
+    const t0 = 31.0 + step * 0.75;
+    items.forEach((s, i) => {
+      const off = i - step;
+      tl.to(s, { y: off * 120, opacity: off === 0 ? 1 : (Math.abs(off) === 1 ? 0.35 : 0), filter: off === 0 ? 'blur(0px)' : 'blur(5px)',
+        backgroundColor: off === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0)', duration: 0.42, ease: 'power3.inOut' }, t0);
+    });
+  }
+  tl.to('#slot', { opacity: 0, filter: 'blur(16px)', duration: 0.3 }, 34.2);
+
+  // ---------- K. Age table + objections (34.5 - 41.0)
+  blurIn('#ageT', 34.55, 0.4, { from: { y: 40 }, to: { y: 0 } });
+  tl.from('#ageT .tr', { opacity: 0, x: -30, duration: 0.3, stagger: 0.07 }, 34.7);
+  document.querySelectorAll('#ageT .m').forEach((m, i) => countTo(m, parseFloat(m.dataset.v), 34.9 + i * 0.07, 0.9, 2));
+  tl.fromTo('#ageT', { scale: 1 }, { scale: TALL ? 1.1 : 1.35, x: TALL ? 0 : -90, duration: 1.0, ease: 'power3.inOut' }, 36.0);
+  tl.to('#ageT', { scale: TALL ? 1.05 : 1.25, x: TALL ? 0 : 60, y: -40, duration: 0.9, ease: 'power3.inOut' }, 37.0);
+  tl.to('#ageT', { opacity: 0, filter: 'blur(16px)', scale: 1.6, duration: 0.35, ease: 'power2.in' }, 37.9);
+  blurIn('#objHead', 38.2, 0.3);
+  ['#ob1', '#ob2', '#ob3'].forEach((o, i) => tl.fromTo(o, { opacity: 0, y: 60, filter: 'blur(10px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.45, ease: 'power3.out' }, 38.3 + i * 0.35));
+  tl.fromTo('#objs', { scale: 1.04 }, { scale: 1, duration: 2.6, ease: 'none' }, 38.2);
+  tl.to('#objs', { opacity: 0, filter: 'blur(14px)', duration: 0.3 }, 40.7);
+
+  // ---------- L. Tested on famous launches (41.0 - 43.2)
+  typeInto($('#testedA'), 'Tested on famous launches', 41.05, 0.75);
+  tl.fromTo('#testedCaret', { opacity: 1 }, { opacity: 0, duration: 0.2, repeat: 5, yoyo: true, ease: 'steps(1)' }, 41.0);
+  const tw = TALL ? 420 : 470, cx = W / 2, cy = H / 2;
+  gsap.set('#wL', { left: 0, top: cy - 1, width: cx - tw - 30, height: 2 });
+  gsap.set('#wR', { left: cx + tw + 30, top: cy - 1, width: W - cx - tw - 30, height: 2 });
+  gsap.set('#wT', { left: cx - 1, top: 0, width: 2, height: cy - 90 });
+  gsap.set('#wB', { left: cx - 1, top: cy + 90, width: 2, height: H - cy - 90 });
+  gsap.set('#dL', { left: cx - tw - 30, top: cy }); gsap.set('#dR', { left: cx + tw + 30, top: cy });
+  gsap.set('#dT', { left: cx, top: cy - 90 }); gsap.set('#dB', { left: cx, top: cy + 90 });
+  if (TALL) { gsap.set(['#wL', '#wR', '#dL', '#dR'], { opacity: 0 }); }
+  tl.from('#wL', { scaleX: 0, transformOrigin: '0 50%', duration: 0.5, ease: 'power3.out' }, 41.8);
+  tl.from('#wR', { scaleX: 0, transformOrigin: '100% 50%', duration: 0.5, ease: 'power3.out' }, 41.8);
+  tl.from('#wT', { scaleY: 0, transformOrigin: '50% 0', duration: 0.5, ease: 'power3.out' }, 41.85);
+  tl.from('#wB', { scaleY: 0, transformOrigin: '50% 100%', duration: 0.5, ease: 'power3.out' }, 41.85);
+  tl.from(['#dL', '#dR', '#dT', '#dB'], { scale: 0, duration: 0.3, ease: 'back.out(3)' }, 42.2);
+  if (TALL) tl.set(['#wL', '#wR', '#dL', '#dR'], { opacity: 0 }, 42.6);
+  tl.to('#sL', { opacity: 0, duration: 0.2 }, 43.0);
+
+  // ---------- M. Launch cards (43.2 - 49.2)
+  gsap.set('#bM1', { width: 700, height: 700, background: '#e5483f', opacity: 0.22, left: -250, top: -200 });
+  gsap.set('#bM2', { width: 700, height: 700, background: '#f2b826', opacity: 0.22, left: W - 450, top: H - 450 });
+  const lcs = document.querySelectorAll('.lc');
+  tl.fromTo(lcs, { y: 300, opacity: 0, rotationX: -25 }, { y: 0, opacity: 1, rotationX: 0, duration: 0.6, stagger: 0.18, ease: 'power3.out' }, 43.3);
+  // camera scrolls through the list
+  const scrollFrom = TALL ? 300 : 420, scrollTo = TALL ? -120 : -420;
+  tl.fromTo('#launches', { y: scrollFrom }, { y: scrollTo, duration: 3.6, ease: 'power1.inOut' }, 43.3);
+  lcs.forEach((c, i) => tl.from(c.querySelector('.ok'), { scale: 0, duration: 0.3, ease: 'back.out(3)' }, 44.1 + i * 0.4));
+  tl.to('#camM', { opacity: 0, filter: 'blur(14px)', scale: 0.9, duration: 0.35 }, 47.0);
+  tl.fromTo('#fourOf', { opacity: 0, scale: 1.3, filter: 'blur(20px)' }, { opacity: 1, scale: 1, filter: 'blur(0px)', duration: 0.5, ease: 'power3.out' }, 47.25);
+  gsap.set('#fourOf', { left: 0, right: 0, top: H / 2 - (TALL ? 170 : 200) });
+  tl.to('#fourOf', { opacity: 0, filter: 'blur(14px)', duration: 0.25 }, 48.95);
+
+  // ---------- N. Shoppers (49.2 - 55.2)
+  const sd = $('#shopDots');
+  for (let i = 0; i < 26; i++) {
+    const d = document.createElement('i'); d.className = 'dotp'; d.style.background = C[i % 5];
+    d.style.left = (rnd() * (W - 120) + 30) + 'px'; d.style.top = (rnd() * (H - 120) + 30) + 'px';
+    d.style.opacity = 0.25 + rnd() * 0.6; sd.appendChild(d);
+    { const dx = parseFloat(d.style.left) + 28 - W / 2, dy = parseFloat(d.style.top) + 28 - H / 2; if (Math.abs(dx) < (TALL ? 480 : 560) && Math.abs(dy) < 200) d.style.top = (parseFloat(d.style.top) + (dy < 0 ? -260 : 260)) + 'px'; }
+    tl.fromTo(d, { scale: 0 }, { scale: 0.6 + rnd() * 0.6, duration: 0.4, ease: 'back.out(2)' }, 49.25 + i * 0.025);
+    tl.to(d, { x: (rnd() - 0.5) * 120, y: (rnd() - 0.5) * 120, duration: 2.4, ease: 'none' }, 49.3);
+  }
+  gsap.set('#shopT', { left: 0, right: 0, top: H / 2 - 110 });
+  blurIn('#shopT', 49.4, 0.45, { from: { scale: 1.2 }, to: { scale: 1 } });
+  const sN = $('#shopT .serif'); const so = { v: 0 };
+  tl.to(so, { v: 2000, duration: 0.9, ease: 'power2.out', onUpdate: () => { sN.textContent = Math.round(so.v).toLocaleString('en-US'); } }, 49.4);
+  tl.to('#shopDots', { scale: 2.2, opacity: 0, duration: 0.6, ease: 'power3.in', transformOrigin: '50% 50%' }, 51.3);
+  tl.to('#shopT', { opacity: 0, scale: 0.8, filter: 'blur(12px)', duration: 0.35 }, 51.3);
+  gsap.set('#corr', { left: (W - (TALL ? 920 : 1240)) / 2, top: H / 2 - (TALL ? 330 : 230) });
+  blurIn('#corr', 51.7, 0.4);
+  tl.fromTo('#cb1', { scaleX: 0 }, { scaleX: 0.83, duration: 1.0, ease: 'power3.out' }, 52.0);
+  tl.fromTo('#cb2', { scaleX: 0 }, { scaleX: 0.85, duration: 1.0, ease: 'power3.out' }, 52.15);
+  countTo($('#cv1'), 0.83, 52.0, 1.0, 2); countTo($('#cv2'), 0.85, 52.15, 1.0, 2);
+  tl.fromTo('#rel', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4 }, 53.2);
+  tl.to('#corr', { opacity: 0, filter: 'blur(12px)', duration: 0.3 }, 54.9);
+
+  // ---------- O. Try free (55.2 - 58.6)
+  blurIn('#browser', 55.25, 0.4, { from: { y: 80 }, to: { y: 0 } });
+  tl.to('#camO', { scale: TALL ? 1.5 : 1.9, y: TALL ? -240 : -280, duration: 0.8, ease: 'power3.inOut' }, 55.9);
+  tl.to('#freeBtn', { scale: 0.9, duration: 0.1 }, 56.75);
+  tl.to('#freeBtn', { scale: 1, duration: 0.15 }, 56.85);
+  tl.to('#camO', { opacity: 0, filter: 'blur(14px)', duration: 0.3 }, 57.0);
+  const fly = $('#fly');
+  for (let i = 0; i < 10; i++) {
+    const f = document.createElement('i'); f.className = 'fsq'; f.style.background = C[i % 5]; fly.appendChild(f);
+    const ang = i / 10 * Math.PI * 2, rad = TALL ? 380 : 440;
+    gsap.set(f, { left: W / 2 - 35, top: H / 2 - 35 });
+    tl.fromTo(f, { x: Math.cos(ang) * 1400, y: Math.sin(ang) * 1400, rotation: 180, opacity: 1 }, { x: Math.cos(ang) * rad, y: Math.sin(ang) * rad * (TALL ? 1 : 0.75), rotation: 0, duration: 0.6, ease: 'power3.out' }, 57.05 + i * 0.03);
+  }
+  gsap.set('#freeCount', { left: 0, right: 0, top: H / 2 - 150 });
+  blurIn('#freeCount', 57.2, 0.3);
+  const fc = $('#fcN'), fo = { v: 0 };
+  tl.to(fo, { v: 10, duration: 0.6, ease: 'power2.out', onUpdate: () => { fc.textContent = Math.round(fo.v); } }, 57.2);
+
+  // ---------- P. Plan cards in 3D (58.6 - 61.2)
+  const pls = ['#pl1', '#pl2', '#pl3'];
+  pls.forEach(p => gsap.set(p, { left: (W - (TALL ? 820 : 760)) / 2, top: H / 2 - 230 }));
+  pls.forEach((p, i) => {
+    const t0 = 58.65 + i * 0.75;
+    tl.fromTo(p, { y: 700, rotationX: 55, opacity: 0 }, { y: 0, rotationX: 0, opacity: 1, duration: 0.45, ease: 'power3.out' }, t0);
+    if (i < 2) tl.to(p, { y: -520, rotationX: -50, opacity: 0, duration: 0.4, ease: 'power3.in' }, t0 + 0.62);
+  });
+  tl.to('#pl3', { scale: 0.85, opacity: 0, duration: 0.3 }, 60.9);
+
+  // ---------- Q. Typed URL + stairs (61.2 - 63.6)
+  typeInto($('#typedT'), 'synthetic.aryaman.club', 61.25, 0.7);
+  tl.fromTo('#typedC', { opacity: 1 }, { opacity: 0, duration: 0.15, repeat: 3, yoyo: true, ease: 'steps(1)' }, 61.95);
+  tl.to('#typed', { opacity: 0, duration: 0.15 }, 62.3);
+  const st = $('#stairs'), N = TALL ? 16 : 28, bw = W / N;
+  for (let i = 0; i < N; i++) {
+    const b = document.createElement('i'); b.className = 'st'; b.style.left = (i * bw) + 'px'; b.style.width = (bw + 1) + 'px'; b.style.height = H + 'px';
+    b.style.background = `linear-gradient(90deg, ${C[4]}, #5b7dff)`; st.appendChild(b);
+    tl.fromTo(b, { scaleY: 0 }, { scaleY: 1, duration: 0.35, ease: 'power3.out' }, 62.3 + i * 0.008);
+    tl.to(b, { scaleY: (i + 1) / N * 0.7, duration: 0.6, ease: 'power3.inOut' }, 63.0);
+  }
+  tl.fromTo('#close', { opacity: 0, filter: 'blur(16px)' }, { opacity: 1, filter: 'blur(0px)', duration: 0.35 }, 62.4);
+  tl.to('#close', { opacity: 0, duration: 0.2 }, 63.4);
+
+  // ---------- R. End card (63.6 - 66)
+  tl.from('#endLogo i', { scale: 0, duration: 0.35, stagger: 0.035, ease: 'back.out(2.5)' }, 63.65);
+  blurIn('#endName', 64.0, 0.4);
+  blurIn('#endUrl', 64.25, 0.4);
+  blurIn('#endGit', 64.45, 0.4);
+  tl.to({}, { duration: 0.01 }, 65.99);
+
+  window.__timelines = window.__timelines || {};
+  window.__timelines['main'] = tl;
+  // standalone seek for the Kaggle frame-by-frame renderer (the HyperFrames runtime handles clips itself)
+  const clips = Array.from(document.querySelectorAll('.scene.clip'));
+  window.TOTAL = 66;
+  window.seek = t => {
+    clips.forEach(c => { const s = +c.dataset.start, d = +c.dataset.duration; c.style.display = (t >= s && t < s + d) ? '' : 'none'; });
+    tl.seek(t, false);
+  };
+  window.seek(0);
+})();
+</script>
+</body>
+</html>
